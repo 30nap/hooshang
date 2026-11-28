@@ -16,6 +16,7 @@ from app.games.base import (
     add_player_to_state,
     award_game_winners,
     get_player_mention,
+    rematch_keyboard,
 )
 from app.models import GameSession
 from app.services.economy import adjust_coins
@@ -34,6 +35,7 @@ class DiceDuelGame(BaseGame):
     title_en = "🎲 Dice Battle"
     min_players = 2
     max_players = 8
+    allow_private = False
 
     def create_initial_state(
         self,
@@ -51,9 +53,9 @@ class DiceDuelGame(BaseGame):
         if clean_arg:
             if not clean_arg.isdigit():
                 raise ValueError(
-                    "مبلغ شرط باید یک عدد باشه؛ مثلاً: /dice 50"
+                    f"مبلغ شرط باید عددی بین {format_num(MIN_DICE_BET, lang)} تا {format_num(MAX_DICE_BET, lang)} سکه باشد؛ مثلاً: /dice 50"
                     if lang == "fa"
-                    else "Bet must be a number, e.g. /dice 50"
+                    else f"Bet must be a number between {MIN_DICE_BET} and {MAX_DICE_BET}, e.g. /dice 50"
                 )
             bet = max(MIN_DICE_BET, min(int(clean_arg), MAX_DICE_BET))
 
@@ -82,6 +84,7 @@ class DiceDuelGame(BaseGame):
             "rolls": {str(creator_id): [d1, d2]},
             "winner_ids": [],
             "payout_per_winner": 0,
+            "rematch_args": str(bet),
         }
         add_player_to_state(state, creator_id, creator_name, creator_username)
         expires = utcnow() + timedelta(seconds=settings.game_lobby_timeout_seconds)
@@ -103,20 +106,22 @@ class DiceDuelGame(BaseGame):
         for uid in order:
             d1, d2 = rolls[str(uid)]
             total = d1 + d2
+            double_tag = (" ✨ جفت!" if lang == "fa" else " ✨ Doubles!") if d1 == d2 else ""
             roll_lines.append(
-                f"• {get_player_mention(state, uid)}: 🎲 {format_num(d1, lang)} + {format_num(d2, lang)} = <b>{format_num(total, lang)}</b>"
+                f"• {get_player_mention(state, uid)}: 🎲 {format_num(d1, lang)} + {format_num(d2, lang)} = <b>{format_num(total, lang)}</b>{double_tag}"
             )
 
         if game_session.status == "finished":
             winners = [int(uid) for uid in state.get("winner_ids", [])]
-            win_mentions = "، ".join(get_player_mention(state, uid) for uid in winners) or "-"
+            sep = "، " if lang == "fa" else ", "
+            win_mentions = sep.join(get_player_mention(state, uid) for uid in winners) or "-"
             payout = int(state.get("payout_per_winner", pot))
             if lang == "fa":
                 text = (
                     f"🎲 <b>نتیجه دوئل تاس!</b>\n\n"
                     f"{chr(10).join(roll_lines)}\n\n"
                     f"🏆 برنده: {win_mentions}\n"
-                    f"🪙 جایزه: <b>{format_num(payout, lang)} سکه</b>"
+                    f"🪙 جایزه هر برنده: <b>{format_num(payout, lang)} سکه</b>"
                 )
             else:
                 text = (
@@ -125,14 +130,14 @@ class DiceDuelGame(BaseGame):
                     f"🏆 Winner(s): {win_mentions}\n"
                     f"🪙 Payout: <b>{payout} coins</b>"
                 )
-            return text, None
+            return text, rematch_keyboard(gid, lang)
 
         if lang == "fa":
             text = (
                 f"🎲 <b>دوئل تاس امتیازی</b> (ورودی: {format_num(bet, lang)} سکه 🪙)\n"
                 f"💰 مجموع جایزه تا الان: <b>{format_num(pot, lang)} سکه</b>\n\n"
                 f"{chr(10).join(roll_lines)}\n\n"
-                "👇 هر کی می‌خواد شانسش رو امتحان کنه دکمه پرتاب رو بزنه (بعد از ۲ نفر سازنده می‌تونه برنده رو اعلام کنه):"
+                "👇 هر کسی می‌خواهد شانسش را امتحان کند دکمه پرتاب را بزند (بعد از حضور ۲ نفر، سازنده می‌تواند برنده را اعلام کند):"
             )
             kb = InlineKeyboardMarkup(
                 [
@@ -184,12 +189,12 @@ class DiceDuelGame(BaseGame):
             if user_id in order:
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="تو این دوئل قبلاً تاس انداختی!" if lang == "fa" else "You already rolled in this battle!",
+                    alert_text="تو در این دوئل قبلاً تاس انداخته‌ای!" if lang == "fa" else "You already rolled in this battle!",
                 )
             if len(order) >= self.max_players:
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="ظرفیت این دور تکمیل شده!" if lang == "fa" else "Battle is full!",
+                    alert_text="ظرفیت این دور تکمیل شده است!" if lang == "fa" else "Battle is full!",
                 )
 
             bet = int(state["bet"])
@@ -206,7 +211,7 @@ class DiceDuelGame(BaseGame):
                 return GameActionResult(
                     edit_message=False,
                     alert_text=(
-                        f"سکه کافی نداری! موجودی: {format_num(balance, lang)}"
+                        f"سکه کافی نداری! موجودی: {format_num(balance, lang)} سکه"
                         if lang == "fa"
                         else f"Not enough coins! Balance: {balance}"
                     ),
@@ -234,12 +239,12 @@ class DiceDuelGame(BaseGame):
             if user_id != game_session.creator_id and not is_admin:
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="فقط سازنده یا ادمین می‌تونه بازی رو ببنده." if lang == "fa" else "Only creator or admin can settle.",
+                    alert_text="فقط سازنده یا ادمین می‌تواند بازی را ببندد." if lang == "fa" else "Only creator or admin can settle.",
                 )
             if len(order) < self.min_players:
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="حداقل ۲ نفر باید تاس انداخته باشن!" if lang == "fa" else "Need at least 2 players to settle!",
+                    alert_text="حداقل ۲ نفر باید تاس انداخته باشند!" if lang == "fa" else "Need at least 2 players to settle!",
                     show_alert=True,
                 )
             self._settle(session, game_session, state, settings)
@@ -280,7 +285,11 @@ class DiceDuelGame(BaseGame):
         rolls: dict[str, list[int]] = state["rolls"]
         totals = {int(uid): sum(dice) for uid, dice in rolls.items()}
         top_score = max(totals.values())
-        winners = [uid for uid, tot in totals.items() if tot == top_score]
+        top_players = [uid for uid, tot in totals.items() if tot == top_score]
+        # Doubles win tie-breakers against non-doubles on equal total
+        double_top = [uid for uid in top_players if rolls[str(uid)][0] == rolls[str(uid)][1]]
+        winners = double_top if double_top else top_players
+
         pot = int(state["pot"])
         share, remainder = divmod(pot, len(winners))
         coin_deltas: dict[int, int] = {}

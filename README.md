@@ -1,26 +1,30 @@
 # Hooshang (هوشنگ) — Group Game & Entertainment Telegram Bot
 
-A lightweight, **PythonAnywhere Free Tier-ready** Telegram bot for **multiplayer group games** and **group entertainment**, built with **Flask (WSGI webhook)**, **pyTelegramBotAPI (sync)**, and **SQLite + SQLAlchemy 2.0**.
+A feature-rich, **PythonAnywhere Free Tier-ready** Telegram bot for **multiplayer & solo games**, **party entertainment**, and **per-group virtual economy**, built with **Flask (WSGI webhook)**, **pyTelegramBotAPI (sync)**, and **SQLite + SQLAlchemy 2.0**.
 
 ## Features
 
-### Multiplayer Group Games (`/games`)
-- **🕵️ Spyfall (`/spy`):** 3–10 player deduction game with private role popups (`show_alert=True` — no DM `/start` required), voting, and Spy location guessing.
-- **❌⭕ Tic-Tac-Toe (`/ttt`):** 2-player interactive `3×3` inline grid with optional reply-to-user challenges and turn-timeout claims.
-- **🪨📄✂️ Rock-Paper-Scissors Duel (`/rps`):** Best-of-3 duel with hidden picks until both players lock in.
-- **🧠 Multiplayer Trivia Race (`/quiz`):** 5-round group quiz with speed scoring and live group scoreboard.
-- **🔤 Group Word Guess (`/word`):** Cooperative Hangman-style word puzzle with an inline letter bank + direct reply-to-bot word guesses (works in Persian & English).
-- **🎲 Dice Battle (`/dice [bet]`):** Virtual-coin `2d6` pot battle with automatic refunds on cancellation.
+### Multiplayer & Solo Games (`/games`)
+- **🕵️ Spyfall (`/spy`):** 3–10 player deduction game with private role popups (`show_alert=True` — no DM `/start` required), location reference popup, dynamic language support, voting, and Spy location guessing.
+- **❌⭕ Tic-Tac-Toe (`/ttt [bet|bot]`):** Interactive `3×3` grid supporting reply-to-user challenges, optional coin wagers, smart Hooshang AI mode, winning-line highlights, turn-timeout claims, and instant Rematch.
+- **🪨📄✂️ Rock-Paper-Scissors Duel (`/rps [bet|bot]`):** Best-of-3 or Best-of-5 hidden-pick duel with optional wagers, AI opponent mode, and Rematch.
+- **🧠 Trivia Race (`/quiz [category]`):** Category-selectable & 5/8/10-round group or solo quiz with speed scoring, answer streaks, and live scoreboard.
+- **🔤 Group Word Guess (`/word`):** Cooperative/competitive Hangman-style word puzzle with inline letter bank, full-word reply guesses, life tracking, and contributor rewards.
+- **🎲 Dice Battle (`/dice [bet]`):** Virtual-coin `2d6` pot battle with doubles tie-breakers and automatic refunds on cancellation.
+- **🃏 Blackjack 21 (`/bj [bet]`):** 1–5 player Blackjack table vs Hooshang Dealer with Hit, Stand, and Double Down.
+- **💣 Minefield Treasure (`/mine [bet]`):** `4×4` hidden-bomb & gem grid supporting solo push-your-luck Cash Out or multiplayer survival.
+- **🔢 4-Digit Codebreaker (`/code`):** Bulls & Cows deduction game played via message replies with optional digit hints.
+- **🕹 Game Management (`/activegames`, `/cancelgame`):** Inspect or cancel open game sessions cleanly with automatic coin refunds and expiration cleanup.
 
 ### Group Entertainment & Economy (`/fun`)
-- **🎭 Truth or Dare (`/tod`):** Interactive Spin-the-Bottle circle + curated Truth/Dare prompts.
-- **⚖️ Would You Rather (`/wyr`):** Live voting with animated percentage bars.
-- **🔮 Hafez Fortune (`/fal`):** Authentic Hafez poetry with interpretations.
-- **🍀 Daily Luck (`/luck`):** Consistent daily luck meter per group member.
-- **🧩 Group Riddles (`/riddle`):** Interactive riddles with hints and +30 coin prizes for first reply solver.
-- **💘 Ship (`/ship`) & 🎖 Awards (`/award`):** Playful compatibility meter and daily group titles.
-- **🪙 Per-Group Economy & Admin Controls:** Virtual coins, XP/levels, win streaks, `/daily`, `/profile`, `/top`, and `/settings` (language `🇮🇷 فارسی / 🇬🇧 English`, feature toggles, score reset).
-- **🤖 Optional AI Party Host (`/roast`, `/story`):** Uses Gemini REST API when `GEMINI_API_KEY` is set, and falls back to built-in offline templates otherwise.
+- **🎭 Truth or Dare (`/tod`):** Interactive Spin-the-Bottle circle (Join, Leave, Spin to select a player, Truth/Dare, Close).
+- **⚖️ Would You Rather (`/wyr`):** Live voting with progress bars, next-dilemma refresh, and poll closing.
+- **🔮 Hafez Fortune (`/fal`):** 24 curated Hafez verses with bilingual interpretations and moods.
+- **🍀 Daily Luck (`/luck`):** Consistent daily luck meter per group member with Luck Charm reroll support.
+- **🧩 Group Riddles (`/riddle`):** 28 bilingual riddles with wrong-attempt tracking, hints, and +30 coin / +15 XP prizes.
+- **💘 Ship (`/ship`) & 🎖 Awards (`/award`):** Playful daily compatibility meter and random group titles.
+- **🤖 Optional AI Party Host (`/roast`, `/compliment`, `/story`):** Uses Gemini REST API when `GEMINI_API_KEY` is set, with rich built-in offline templates otherwise.
+- **🪙 Economy, Shop & Progression:** Daily rewards with consecutive-day streak bonuses (`/daily`), rank titles & badges (`/profile`), tabbed leaderboards (`/top`), virtual coin shop (`/shop`), peer coin transfers (`/give`), and admin settings (`/settings` — language `🇮🇷 فارسی / 🇬🇧 English`, feature toggles, configurable turn timeout, and score reset).
 
 ---
 
@@ -30,7 +34,7 @@ PythonAnywhere Free accounts do not allow background daemons (`Always-on tasks`)
 
 ### 1. Prepare Your Bot in `@BotFather`
 1. Create a bot via `@BotFather` and copy `TELEGRAM_BOT_TOKEN`.
-2. Send `/setprivacy` to `@BotFather`, select your bot, and choose **`Disable`** (optional, only needed if you want extra group chat interactions; all inline games and reply-based guesses work even with Privacy enabled).
+2. Send `/setprivacy` to `@BotFather`, select your bot, and choose **`Disable`** (optional, only needed if you want non-reply group chat interactions; all inline games and reply-based guesses work even with Privacy enabled).
 3. Send `/setjoingroups` -> **`Enable`**.
 
 ### 2. Upload Code & Install Dependencies on PythonAnywhere

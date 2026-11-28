@@ -7,11 +7,26 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import Base
+
+_MIGRATION_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
+    "group_settings": (
+        ("turn_timeout_seconds", "INTEGER NOT NULL DEFAULT 90"),
+    ),
+    "player_profiles": (
+        ("daily_streak", "INTEGER NOT NULL DEFAULT 0"),
+        ("riddles_solved", "INTEGER NOT NULL DEFAULT 0"),
+        ("total_coins_won", "INTEGER NOT NULL DEFAULT 0"),
+        ("badges_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("equipped_title", "VARCHAR(64)"),
+        ("luck_reroll_tokens", "INTEGER NOT NULL DEFAULT 0"),
+        ("streak_shield", "BOOLEAN NOT NULL DEFAULT 0"),
+    ),
+}
 
 
 def _prepare_sqlite_path(database_url: str) -> bool:
@@ -70,8 +85,20 @@ class Database:
         )
 
     def init_db(self) -> None:
-        """Create all tables and indexes idempotently."""
+        """Create all tables, indexes, and idempotently add missing columns to existing DBs."""
         Base.metadata.create_all(self.engine)
+        inspector = inspect(self.engine)
+        existing_tables = set(inspector.get_table_names())
+        with self.engine.begin() as conn:
+            for table_name, columns in _MIGRATION_COLUMNS.items():
+                if table_name not in existing_tables:
+                    continue
+                existing_cols = {col["name"] for col in inspector.get_columns(table_name)}
+                for col_name, col_ddl in columns:
+                    if col_name not in existing_cols:
+                        conn.execute(
+                            text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_ddl}")
+                        )
 
     @contextmanager
     def session(self) -> Iterator[Session]:

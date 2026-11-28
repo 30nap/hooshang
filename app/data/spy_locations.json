@@ -3,35 +3,35 @@
     "id": "airport",
     "fa": "فرودگاه",
     "en": "Airport",
-    "roles_fa": ["خلبان", "مهماندار", "مسافر", "مامور گمرک", "نگهبان", "کارمند گیت", "تکنسین پرواز"],
+    "roles_fa": ["خلبان", "مهماندار", "مسافر", "مأمور گمرک", "نگهبان", "کارمند گیت", "تکنسین پرواز"],
     "roles_en": ["Pilot", "Flight Attendant", "Passenger", "Customs Officer", "Security Guard", "Gate Agent", "Flight Mechanic"]
   },
   {
     "id": "hospital",
     "fa": "بیمارستان",
     "en": "Hospital",
-    "roles_fa": ["جراح", "پرستار", "بیمار", "داروساز", "پزشک اورژانس", "پذیرش", "پرتونگار"],
+    "roles_fa": ["جراح", "پرستار", "بیمار", "داروساز", "پزشک اورژانس", "مسئول پذیرش", "پرتونگار"],
     "roles_en": ["Surgeon", "Nurse", "Patient", "Pharmacist", "ER Doctor", "Receptionist", "Radiologist"]
   },
   {
     "id": "cinema",
     "fa": "سینما",
     "en": "Cinema",
-    "roles_fa": ["اپراتور آپارات", "فروشنده بلیت", "تماشاگر", "فروشنده پاپ‌کورن", "منتقد فیلم", "نظافتچی سالن", "مدیر سینما"],
+    "roles_fa": ["اپراتور آپارات", "فروشنده بلیت", "تماشاگر", "فروشنده پاپ‌کورن", "منتقد فیلم", "راهنمای سالن", "مدیر سینما"],
     "roles_en": ["Projectionist", "Ticket Seller", "Moviegoer", "Popcorn Vendor", "Film Critic", "Usher", "Theater Manager"]
   },
   {
     "id": "pirate_ship",
     "fa": "کشتی دزدان دریایی",
     "en": "Pirate Ship",
-    "roles_fa": ["کاپیتان", "دیده بان", "توپچی", "آشپز کشتی", "طوطی روی شانه", "ملوان", "اسیر"],
+    "roles_fa": ["کاپیتان", "دیده‌بان", "توپچی", "آشپز کشتی", "افسر تدارکات", "ملوان", "اسیر"],
     "roles_en": ["Captain", "Lookout", "Cannoneer", "Ship Cook", "Quartermaster", "Deckhand", "Prisoner"]
   },
   {
     "id": "space_station",
     "fa": "ایستگاه فضایی",
     "en": "Space Station",
-    "roles_fa": ["فرمانده", "مهندس مدار", "پژوهشگر", "پزشک فضا", "خلبان شاتل", "توریست فضایی", "ربات کمکی"],
+    "roles_fa": ["فرمانده", "مهندس مدار", "پژوهشگر", "پزشک فضا", "خلبان شاتل", "توریست فضایی", "متخصص هوش مصنوعی"],
     "roles_en": ["Commander", "Flight Engineer", "Scientist", "Space Medic", "Shuttle Pilot", "Space Tourist", "AI Specialist"]
   },
   {
@@ -45,35 +45,35 @@
     "id": "subway",
     "fa": "ایستگاه مترو",
     "en": "Subway Station",
-    "roles_fa": ["راهبر قطار", "مسافر عجول", "دستفروش", "مامور ایستگاه", "نوازنده خیابانی", "گردشگر", "نگهبان گیت"],
+    "roles_fa": ["راهبر قطار", "مسافر عجول", "مأمور کنترل بلیت", "رئیس ایستگاه", "نوازنده خیابانی", "گردشگر", "نگهبان گیت"],
     "roles_en": ["Train Driver", "Commuter", "Ticket Inspector", "Station Master", "Busker", "Tourist", "Security Officer"]
   },
   {
     "id": "university",
     "fa": "دانشگاه",
     "en": "University",
-    "roles_fa": ["استاد", "دانشجوی خواب‌آلود", "مسئول سلف", "حراست", "کارمند آموزش", "کتابدار", "دانشجوی ترم اولی"],
+    "roles_fa": ["استاد", "دانشجوی خواب‌آلود", "آشپز سلف", "حراست", "رئیس دانشکده", "کتابدار", "دانشجوی ترم اولی"],
     "roles_en": ["Professor", "Sleepy Student", "Cafeteria Chef", "Campus Guard", "Dean", "Librarian", "Freshman"]
   },
   {
     "id": "museum",
     "fa": "موزه",
     "en": "Museum",
-    "roles_fa": ["راهنمای تور", "نگهبان شب", "مرمت‌گر", "بازدیدکننده", "عکاس", "باستان‌شناس", "دزد آثار هنری"],
+    "roles_fa": ["راهنمای تور", "نگهبان شب", "مرمت‌گر", "بازدیدکننده", "عکاس", "باستان‌شناس", "مجموعه‌دار آثار هنری"],
     "roles_en": ["Tour Guide", "Night Guard", "Curator", "Visitor", "Photographer", "Archaeologist", "Art Collector"]
   },
   {
     "id": "amusement_park",
     "fa": "شهربازی",
     "en": "Amusement Park",
-    "roles_fa": ["اپراتور ترن هوایی", "عروسک‌گردان", "فروشنده پشمک", "بچه هیجان‌زده", "عکاس", "مسئول باجه", "نگهبان"],
+    "roles_fa": ["اپراتور ترن هوایی", "عروسک‌گردان", "فروشنده پشمک", "بازدیدکننده هیجان‌زده", "عکاس", "مسئول باجه بلیت", "امدادگر"],
     "roles_en": ["Ride Operator", "Mascot Performer", "Cotton Candy Vendor", "Thrill Seeker", "Photographer", "Ticket Booth", "Medic"]
   },
   {
     "id": "bank",
     "fa": "بانک",
     "en": "Bank",
-    "roles_fa": ["رئیس شعبه", "تحویل‌دار", "نگهبان مسلح", "مشتری وام", "مامور خزانه", "مشاور مالی", "تعمیرکار سیستم"],
+    "roles_fa": ["رئیس شعبه", "تحویل‌دار", "نگهبان مسلح", "متقاضی وام", "مأمور خزانه", "مشاور مالی", "تعمیرکار سیستم"],
     "roles_en": ["Branch Manager", "Teller", "Armed Guard", "Loan Applicant", "Vault Officer", "Financial Advisor", "IT Tech"]
   },
   {
@@ -87,7 +87,7 @@
     "id": "hotel",
     "fa": "هتل لوکس",
     "en": "Luxury Hotel",
-    "roles_fa": ["پذیرش", "باربر چمدان", "مهمان VIP", "خدمتکار اتاق", "آشپز صبحانه", "دروازه‌بان", "مدیر هتل"],
+    "roles_fa": ["مسئول پذیرش", "باربر چمدان", "مهمان ویژه", "خدمتکار اتاق", "آشپز صبحانه", "دربان", "مدیر هتل"],
     "roles_en": ["Concierge", "Bellhop", "VIP Guest", "Housekeeper", "Breakfast Chef", "Doorman", "Hotel Manager"]
   },
   {
@@ -115,21 +115,21 @@
     "id": "train",
     "fa": "قطار سریع‌السیر",
     "en": "Express Train",
-    "roles_fa": ["لوکوموتیوران", "رئیس قطار", "بلیت‌چک", "مسافر کوپه", "مهماندار چای", "نگهبان", "مسافر بدون بلیت"],
+    "roles_fa": ["لوکوموتیوران", "رئیس قطار", "مأمور بلیت", "مسافر کوپه", "مهماندار رستوران", "نگهبان قطار", "مسافر بدون بلیت"],
     "roles_en": ["Engineer", "Conductor", "Ticket Checker", "Passenger", "Dining Car Server", "Marshal", "Stowaway"]
   },
   {
     "id": "police_station",
     "fa": "کلانتری",
     "en": "Police Station",
-    "roles_fa": ["کارآگاه", "افسر نگهبان", "وکیل", "متهم", "عکاس صحنه", "خبرنگار", "رئیس کلانتری"],
+    "roles_fa": ["کارآگاه", "افسر نگهبان", "وکیل", "مظنون", "عکاس صحنه", "خبرنگار", "رئیس کلانتری"],
     "roles_en": ["Detective", "Desk Sergeant", "Lawyer", "Suspect", "Forensics", "Journalist", "Police Chief"]
   },
   {
     "id": "film_studio",
     "fa": "استودیو فیلم‌سازی",
     "en": "Film Studio",
-    "roles_fa": ["کارگردان", "بازیگر نقش اول", "فیلمبردار", "گریمور", "صدابردار", "بدل‌کار", "تدارکات"],
+    "roles_fa": ["کارگردان", "بازیگر نقش اول", "فیلمبردار", "گریمور", "صدابردار", "بدل‌کار", "تهیه‌کننده"],
     "roles_en": ["Director", "Lead Actor", "Cameraman", "Makeup Artist", "Boom Operator", "Stunt Double", "Producer"]
   },
   {
@@ -138,5 +138,61 @@
     "en": "Chocolate Factory",
     "roles_fa": ["مدیر کارخانه", "چشنده شکلات", "اپراتور دستگاه", "بسته‌بند", "بازرس بهداشت", "بازدیدکننده", "طراح طعم"],
     "roles_en": ["Factory Owner", "Taste Tester", "Machine Operator", "Packager", "Health Inspector", "Visitor", "Recipe Maker"]
+  },
+  {
+    "id": "beach",
+    "fa": "ساحل تفریحی",
+    "en": "Beach Resort",
+    "roles_fa": ["نجات‌غریق", "موج‌سوار", "توریست", "فروشنده بستنی", "عکاس ساحلی", "اپراتور قایق", "شناگر"],
+    "roles_en": ["Lifeguard", "Surfer", "Tourist", "Ice Cream Vendor", "Beach Photographer", "Boat Operator", "Swimmer"]
+  },
+  {
+    "id": "school",
+    "fa": "مدرسه",
+    "en": "School",
+    "roles_fa": ["مدیر", "معلم ریاضی", "دانش‌آموز زرنگ", "ناظم", "سرایدار", "مشاور", "دانش‌آموز خواب‌آلود"],
+    "roles_en": ["Principal", "Math Teacher", "Top Student", "Hall Monitor", "Janitor", "Counselor", "Sleepy Student"]
+  },
+  {
+    "id": "cruise_ship",
+    "fa": "کشتی تفریحی",
+    "en": "Cruise Ship",
+    "roles_fa": ["کاپیتان", "مسافر تور", "خواننده عرشه", "سرآشپز", "افسر ایمنی", "بارمن آبمیوه", "غواص"],
+    "roles_en": ["Captain", "Cruise Guest", "Deck Singer", "Executive Chef", "Safety Officer", "Juice Bartender", "Diver"]
+  },
+  {
+    "id": "ski_resort",
+    "fa": "پیست اسکی",
+    "en": "Ski Resort",
+    "roles_fa": ["مربی اسکی", "اپراتور تله‌کابین", "اسکی‌باز حرفه‌ای", "پزشک امداد", "فروشنده هات‌چاکلت", "مبتدی", "عکاس برفی"],
+    "roles_en": ["Ski Instructor", "Lift Operator", "Pro Skier", "Mountain Medic", "Hot Cocoa Vendor", "Beginner", "Snow Photographer"]
+  },
+  {
+    "id": "bakery",
+    "fa": "شیرینی‌پزی",
+    "en": "Bakery & Pastry Shop",
+    "roles_fa": ["قناد ارشد", "فروشنده", "مشتری عجول", "طراح کیک", "پیک سفارش", "حسابدار", "شاگرد شیرینی‌پز"],
+    "roles_en": ["Head Baker", "Cashier", "Impatient Customer", "Cake Decorator", "Delivery Driver", "Accountant", "Apprentice"]
+  },
+  {
+    "id": "art_gallery",
+    "fa": "گالری نقاشی",
+    "en": "Art Gallery",
+    "roles_fa": ["نقاش", "منتقد هنری", "خریدار مرموز", "نگهبان سالن", "مدیر گالری", "خبرنگار", "عکاس"],
+    "roles_en": ["Painter", "Art Critic", "Mystery Buyer", "Gallery Guard", "Curator", "Journalist", "Photographer"]
+  },
+  {
+    "id": "mountain_camp",
+    "fa": "کمپ کوهنوردی",
+    "en": "Mountain Camp",
+    "roles_fa": ["سرپرست تیم", "راهنمای مسیر", "عکاس طبیعت", "پزشک کوهستان", "آشپز کمپ", "کوهنورد تازه‌کار", "هواشناس"],
+    "roles_en": ["Expedition Leader", "Trail Guide", "Nature Photographer", "Mountain Medic", "Camp Cook", "Rookie Climber", "Weather Watcher"]
+  },
+  {
+    "id": "wedding",
+    "fa": "تالار عروسی",
+    "en": "Wedding Hall",
+    "roles_fa": ["دی‌جی", "عکاس و فیلمبردار", "مهمان پرانرژی", "گارسون", "برگزارکننده مراسم", "نوازنده", "کیک‌آرا"],
+    "roles_en": ["DJ", "Photographer", "Excited Guest", "Waiter", "Wedding Planner", "Musician", "Cake Chef"]
   }
 ]

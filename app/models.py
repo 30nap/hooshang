@@ -40,6 +40,7 @@ class GroupSettings(Base):
     games_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     fun_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    turn_timeout_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=90)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -54,7 +55,7 @@ class GroupSettings(Base):
 
 
 class PlayerProfile(Base):
-    """Per-group player economy, XP, and game statistics."""
+    """Per-group player economy, XP, perks, badges, and game statistics."""
 
     __tablename__ = "player_profiles"
     __table_args__ = (
@@ -73,6 +74,13 @@ class PlayerProfile(Base):
     games_won: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     win_streak: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     best_streak: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    daily_streak: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    riddles_solved: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_coins_won: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    badges_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    equipped_title: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    luck_reroll_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    streak_shield: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     last_daily_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_luck_date: Mapped[str | None] = mapped_column(String(16), nullable=True)
     last_luck_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -87,6 +95,27 @@ class PlayerProfile(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    def get_badges(self) -> list[str]:
+        """Deserialize unlocked badge/item keys safely."""
+        if not self.badges_json:
+            return []
+        loaded = json.loads(self.badges_json)
+        return [str(x) for x in loaded] if isinstance(loaded, list) else []
+
+    def set_badges(self, badges: list[str]) -> None:
+        """Persist unique ordered badge/item keys."""
+        unique = list(dict.fromkeys(str(b) for b in badges if b))
+        self.badges_json = json.dumps(unique, ensure_ascii=False)
+
+    def add_badge(self, badge_key: str) -> bool:
+        """Add a badge key if not yet unlocked; return True when newly added."""
+        badges = self.get_badges()
+        if badge_key in badges:
+            return False
+        badges.append(badge_key)
+        self.set_badges(badges)
+        return True
 
 
 class GameSession(Base):

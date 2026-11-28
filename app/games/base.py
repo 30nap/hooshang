@@ -1,4 +1,4 @@
-"""Base game protocol, shared state helpers, and game registry."""
+"""Base game protocol, shared state helpers, and game action types."""
 
 from __future__ import annotations
 
@@ -8,12 +8,14 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
-from telebot.types import InlineKeyboardMarkup
+from telebot.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.config import Settings
-from app.models import GameSession
+from app.models import GameSession, GroupSettings
 from app.services.economy import record_game_outcome
-from app.utils import ensure_utc, user_mention, utcnow
+from app.utils import ensure_utc, esc, user_mention, utcnow
+
+BOT_PLAYER_ID = -1
 
 
 @dataclass(slots=True)
@@ -68,8 +70,11 @@ def get_player_name(state: dict[str, Any], user_id: int) -> str:
 
 
 def get_player_mention(state: dict[str, Any], user_id: int) -> str:
-    """Format stored player as an HTML Telegram mention."""
-    return user_mention(user_id, get_player_name(state, user_id))
+    """Format stored player as an HTML Telegram mention (or bot label when user_id <= 0)."""
+    name = get_player_name(state, user_id)
+    if int(user_id) <= 0:
+        return f"🤖 <b>{esc(name)}</b>"
+    return user_mention(user_id, name)
 
 
 def get_participants(state: dict[str, Any]) -> list[tuple[int, str, str | None]]:
@@ -80,6 +85,20 @@ def get_participants(state: dict[str, Any]) -> list[tuple[int, str, str | None]]
         info = players.get(str(uid), {})
         result.append((int(uid), str(info.get("name") or "Player"), info.get("username")))
     return result
+
+
+def get_turn_timeout(session: Session, chat_id: int, settings: Settings) -> int:
+    """Resolve group-configured turn timeout or fall back to global default."""
+    gs = session.get(GroupSettings, chat_id)
+    if gs is not None and getattr(gs, "turn_timeout_seconds", None):
+        return max(20, min(int(gs.turn_timeout_seconds), 600))
+    return settings.game_turn_timeout_seconds
+
+
+def rematch_keyboard(game_id: int, lang: str) -> InlineKeyboardMarkup:
+    """Build a single-button rematch markup for finished games."""
+    label = "🔄 بازی مجدد" if lang == "fa" else "🔄 Play Again"
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, callback_data=f"g:{game_id}:rematch")]])
 
 
 def award_game_winners(
@@ -95,7 +114,7 @@ def award_game_winners(
     coins_winner: int = 60,
     coins_participant: int = 15,
 ) -> None:
-    """Idempotently record match stats, XP, and coins for all participants."""
+    """Idempotently record match stats, XP, and coins for all human participants."""
     if state.get("rewards_granted"):
         return
     state["rewards_granted"] = True
@@ -131,13 +150,14 @@ def is_deadline_passed(iso_str: str | None, now: datetime | None = None) -> bool
 
 
 class BaseGame(ABC):
-    """Abstract interface implemented by every multiplayer group game engine."""
+    """Abstract interface implemented by every multiplayer or solo game engine."""
 
     game_type: str
     title_fa: str
     title_en: str
     min_players: int
     max_players: int
+    allow_private: bool = True
 
     def title(self, lang: str) -> str:
         """Return localized display title for this game."""

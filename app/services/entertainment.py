@@ -21,10 +21,10 @@ from app.services.data_loader import (
 from app.utils import esc, format_num, progress_bar, tehran_date_str, user_mention
 
 _LUCK_TIERS_FA = (
-    (85, "🌟 عالی و درخشان! امروز ستاره‌ت خیلی روشنه — وقت حرکت‌های بزرگه!"),
-    (65, "🍀 خیلی خوب! احتمال اتفاق‌های خوش‌یمن و برد تو بازی‌ها بالاست."),
-    (40, "🌤 متعادل و آروم؛ با کمی هوشمندی روزت عالی پیش می‌ره."),
-    (0, "🌧 یکم احتیاط کن! امروز جای ریسک الکی نیست، یه چای بریز و آروم پیش برو ☕"),
+    (85, "🌟 عالی و درخشان! امروز ستاره‌ات حسابی روشن است — وقت تصمیم‌ها و حرکت‌های بزرگ است!"),
+    (65, "🍀 خیلی خوب! احتمال اتفاق‌های خوش‌یمن و برد در بازی‌ها بالاست."),
+    (40, "🌤 متعادل و آرام؛ با کمی هوشمندی روزت عالی پیش می‌رود."),
+    (0, "🌧 کمی احتیاط کن! امروز جای ریسک الکی نیست؛ یک چای بریز و آرام پیش برو ☕"),
 )
 _LUCK_TIERS_EN = (
     (85, "🌟 Shining bright! Today is your lucky streak — go for bold moves!"),
@@ -42,6 +42,10 @@ _AWARDS_FA = (
     "🕵️ مشکوک‌ترین عضو هفته",
     "☕ قهرمان چای و گپ",
     "🌟 ستاره بی‌چون‌وچرای جمع",
+    "🎯 تک‌تیرانداز مسابقه اطلاعات",
+    "🎲 خوش‌شانس‌ترین عضو روی زمین",
+    "💡 فیلسوف نیمه‌شب",
+    "🎶 دی‌جی رسمی حال خوب",
 )
 _AWARDS_EN = (
     "🏆 Champion of Midnight Chats",
@@ -52,6 +56,10 @@ _AWARDS_EN = (
     "🕵️ Most Suspicious Member",
     "☕ Chief Coffee & Banter Officer",
     "🌟 Undisputed Group Star",
+    "🎯 Trivia Sharpshooter",
+    "🎲 Luckiest Roller in Town",
+    "💡 Midnight Philosopher",
+    "🎶 Official Good-Vibes DJ",
 )
 
 
@@ -60,7 +68,6 @@ def _normalize_guess(text: str) -> str:
     for ch in ("‌", "\u200c", ".", "!", "؟", "?", "،", ","):
         cleaned = cleaned.replace(ch, " ")
     cleaned = " ".join(cleaned.split())
-    # Normalize common Arabic/Persian letter variants
     return cleaned.replace("ي", "ی").replace("ك", "ک")
 
 
@@ -100,11 +107,12 @@ def get_daily_luck(
     lang: str,
     *,
     now: datetime | None = None,
+    force_reroll: bool = False,
 ) -> str:
     """Compute or return today's cached luck score in Tehran TZ."""
     clean_lang = normalize_lang(lang)
     today = tehran_date_str(now)
-    if profile.last_luck_date != today or profile.last_luck_value is None:
+    if force_reroll or profile.last_luck_date != today or profile.last_luck_value is None:
         profile.last_luck_date = today
         profile.last_luck_value = random.randint(5, 100)
         session.flush()
@@ -116,9 +124,12 @@ def get_daily_luck(
     mention = user_mention(profile.user_id, profile.display_name)
     pct = format_num(luck, clean_lang)
 
+    tokens = getattr(profile, "luck_reroll_tokens", 0) or 0
     if clean_lang == "fa":
-        return f"🍀 <b>شانس امروز {mention}: {pct}%</b>\n{bar}\n\n{verdict}"
-    return f"🍀 <b>Today's Luck for {mention}: {pct}%</b>\n{bar}\n\n{verdict}"
+        token_note = f"\n🔮 مهره شانس ذخیره: <b>{format_num(tokens, clean_lang)}</b>" if tokens > 0 else ""
+        return f"🍀 <b>شانس امروز {mention}: {pct}%</b>\n{bar}\n\n{verdict}{token_note}"
+    token_note = f"\n🔮 Reroll tokens owned: <b>{tokens}</b>" if tokens > 0 else ""
+    return f"🍀 <b>Today's Luck for {mention}: {pct}%</b>\n{bar}\n\n{verdict}{token_note}"
 
 
 def pick_truth_or_dare(
@@ -146,6 +157,8 @@ def format_tod_circle_text(
     payload: dict[str, Any],
     votes: list[GroupPollVote],
     lang: str,
+    *,
+    is_closed: bool = False,
 ) -> str:
     """Format interactive Spin-the-Bottle / Truth-or-Dare circle message."""
     clean_lang = normalize_lang(lang)
@@ -155,24 +168,30 @@ def format_tod_circle_text(
         if v.choice == "join"
     ]
     current_prompt = payload.get("last_prompt")
+    sel_uid = payload.get("selected_uid")
+    sel_name = payload.get("selected_name")
 
     if clean_lang == "fa":
         lines = [
-            "🍾 <b>حلقه جرات و حقیقت</b>",
+            "🍾 <b>حلقه جرات و حقیقت</b>" + (" (بسته شده 🔒)" if is_closed else ""),
             "",
             f"👥 اعضای حلقه ({format_num(len(players), clean_lang)}):",
-            "\n".join(players) if players else "هنوز کسی وارد نشده — دکمه «🙋 منم هستم» رو بزن!",
+            "\n".join(players) if players else "هنوز کسی وارد نشده است — دکمه «🙋 عضویت» را بزن!",
         ]
+        if sel_uid and sel_name and not is_closed:
+            lines.extend(["", f"🎯 نوبت انتخاب‌شده: {user_mention(int(sel_uid), str(sel_name))}"])
         if current_prompt:
             lines.extend(["", current_prompt])
         return "\n".join(lines)
 
     lines = [
-        "🍾 <b>Truth or Dare Circle</b>",
+        "🍾 <b>Truth or Dare Circle</b>" + (" (Closed 🔒)" if is_closed else ""),
         "",
         f"👥 Players in Circle ({len(players)}):",
-        "\n".join(players) if players else "Nobody joined yet — tap '🙋 Join Circle'!",
+        "\n".join(players) if players else "Nobody joined yet — tap '🙋 Join'!",
     ]
+    if sel_uid and sel_name and not is_closed:
+        lines.extend(["", f"🎯 Selected Player: {user_mention(int(sel_uid), str(sel_name))}"])
     if current_prompt:
         lines.extend(["", current_prompt])
     return "\n".join(lines)
@@ -211,19 +230,21 @@ def format_wyr_poll(poll: GroupPoll, votes: list[GroupPollVote], lang: str) -> s
     pct_b = round((count_b / total) * 100) if total else 0
     bar_a = progress_bar(count_a / total if total else 0.0)
     bar_b = progress_bar(count_b / total if total else 0.0)
+    closed_tag_fa = " (بسته شده 🔒)" if poll.is_closed else ""
+    closed_tag_en = " (Closed 🔒)" if poll.is_closed else ""
 
     if clean_lang == "fa":
         return (
-            "⚖️ <b>ترجیح می‌دی کدوم رو انتخاب کنی؟</b>\n\n"
+            f"⚖️ <b>ترجیح می‌دهی کدام را انتخاب کنی؟{closed_tag_fa}</b>\n\n"
             f"🅰️ <b>{opt_a}</b>\n"
-            f"{bar_a} {format_num(pct_a, clean_lang)}% ({format_num(count_a, clean_lang)} رای)\n\n"
+            f"{bar_a} {format_num(pct_a, clean_lang)}% ({format_num(count_a, clean_lang)} رأی)\n\n"
             f"🅱️ <b>{opt_b}</b>\n"
-            f"{bar_b} {format_num(pct_b, clean_lang)}% ({format_num(count_b, clean_lang)} رای)\n\n"
+            f"{bar_b} {format_num(pct_b, clean_lang)}% ({format_num(count_b, clean_lang)} رأی)\n\n"
             f"👥 مجموع آرا: {format_num(total, clean_lang)}"
         )
 
     return (
-        "⚖️ <b>Would You Rather...</b>\n\n"
+        f"⚖️ <b>Would You Rather...{closed_tag_en}</b>\n\n"
         f"🅰️ <b>{opt_a}</b>\n"
         f"{bar_a} {pct_a}% ({count_a} votes)\n\n"
         f"🅱️ <b>{opt_b}</b>\n"
@@ -243,6 +264,7 @@ def create_riddle_poll(session: Session, chat_id: int, lang: str) -> GroupPoll:
         "hint": pick_lang(riddle, clean_lang, prefix="hint"),
         "answer": answer,
         "accepted": [answer, *aliases],
+        "attempts": 0,
         "solved_by": None,
         "revealed": False,
     }
@@ -264,6 +286,7 @@ def format_riddle_text(poll: GroupPoll, lang: str, *, show_hint: bool = False) -
     q_text = esc(payload.get("question", ""))
     hint = esc(payload.get("hint", ""))
     answer = esc(payload.get("answer", ""))
+    attempts = int(payload.get("attempts", 0))
     solved_by = payload.get("solved_by")
     revealed = bool(payload.get("revealed"))
 
@@ -273,8 +296,10 @@ def format_riddle_text(poll: GroupPoll, lang: str, *, show_hint: bool = False) -
             "",
             f"❓ {q_text}",
             "",
-            "💬 برای جواب دادن روی همین پیام ریپلای کن! (جایزه اولین جواب درست: +۳۰ سکه 🪙)",
+            "💬 برای جواب دادن روی همین پیام ریپلای کن! (جایزه اولین جواب درست: +۳۰ سکه 🪙 و +۱۵ XP)",
         ]
+        if attempts > 0 and not solved_by and not revealed:
+            lines.append(f"❌ حدس‌های ناموفق تا الان: <b>{format_num(attempts, clean_lang)}</b>")
         if show_hint and hint:
             lines.extend(["", f"💡 <b>راهنمایی:</b> {hint}"])
         if solved_by:
@@ -288,8 +313,10 @@ def format_riddle_text(poll: GroupPoll, lang: str, *, show_hint: bool = False) -
         "",
         f"❓ {q_text}",
         "",
-        "💬 Reply directly to this message with your answer! (First solver wins +30 coins 🪙)",
+        "💬 Reply directly to this message with your answer! (First solver wins +30 coins 🪙 & +15 XP)",
     ]
+    if attempts > 0 and not solved_by and not revealed:
+        lines.append(f"❌ Wrong guesses so far: <b>{attempts}</b>")
     if show_hint and hint:
         lines.extend(["", f"💡 <b>Hint:</b> {hint}"])
     if solved_by:
@@ -342,6 +369,24 @@ def upsert_poll_vote(
     )
 
 
+def remove_poll_vote(session: Session, poll_id: int, user_id: int) -> list[GroupPollVote]:
+    """Remove a user's participation vote from a poll and return remaining votes."""
+    existing = session.execute(
+        select(GroupPollVote).where(
+            GroupPollVote.poll_id == poll_id,
+            GroupPollVote.user_id == user_id,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        session.delete(existing)
+        session.flush()
+    return list(
+        session.execute(select(GroupPollVote).where(GroupPollVote.poll_id == poll_id))
+        .scalars()
+        .all()
+    )
+
+
 def compute_ship(name_a: str, name_b: str, lang: str, *, date_seed: str | None = None) -> str:
     """Compute a playful deterministic daily compatibility score between two names."""
     clean_lang = normalize_lang(lang)
@@ -353,11 +398,11 @@ def compute_ship(name_a: str, name_b: str, lang: str, *, date_seed: str | None =
 
     if clean_lang == "fa":
         if score >= 85:
-            verdict = "💍 زوج افسانه‌ای! این دوتا مکمل همدیگه‌ان!"
+            verdict = "💍 زوج افسانه‌ای! این دو نفر کاملاً مکمل هم‌اند!"
         elif score >= 60:
-            verdict = "✨ رفاقت و تفاهم عالی! کلی خاطره خوب با هم می‌سازین."
+            verdict = "✨ رفاقت و تفاهم عالی! کلی خاطره خوب با هم می‌سازید."
         elif score >= 35:
-            verdict = "🤝 بد نیست، ولی سر پیتزا احتمالاً بحثتون می‌شه!"
+            verdict = "🤝 ترکیب خوبی است، ولی سر انتخاب پیتزا احتمالاً بحثتان می‌شود!"
         else:
             verdict = "⚡ ترکیب پر از کل‌کل و هیجان! اصلاً کسل‌کننده نیست!"
         return (
@@ -390,5 +435,5 @@ def pick_fun_award(target_mention_html: str, lang: str) -> str:
     clean_lang = normalize_lang(lang)
     title = random.choice(_AWARDS_FA if clean_lang == "fa" else _AWARDS_EN)
     if clean_lang == "fa":
-        return f"🎖 <b>لقب ویژه امروز</b>\n\n{target_mention_html}\nرسماً لقب <b>«{esc(title)}»</b> رو دریافت کرد! 👏"
+        return f"🎖 <b>لقب ویژه امروز</b>\n\n{target_mention_html}\nرسماً لقب <b>«{esc(title)}»</b> را دریافت کرد! 👏"
     return f"🎖 <b>Special Group Award</b>\n\n{target_mention_html}\nhas officially earned: <b>{esc(title)}</b>! 👏"

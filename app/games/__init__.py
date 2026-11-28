@@ -1,9 +1,12 @@
-"""Registry mapping game keys to multiplayer game engine instances."""
+"""Registry mapping game keys to multiplayer and solo game engine instances."""
 
 from __future__ import annotations
 
 from app.games.base import BaseGame
+from app.games.blackjack import BlackjackGame
+from app.games.codebreaker import CodebreakerGame
 from app.games.dice_duel import DiceDuelGame
+from app.games.minefield import MinefieldGame
 from app.games.quiz import QuizGame
 from app.games.rps import RpsGame
 from app.games.spy import SpyGame
@@ -12,7 +15,7 @@ from app.games.word_guess import WordGuessGame
 
 
 class GameRegistry:
-    """Stores available multiplayer games in display order."""
+    """Stores available group & solo games in display order."""
 
     def __init__(self) -> None:
         self._games: dict[str, BaseGame] = {}
@@ -28,7 +31,7 @@ class GameRegistry:
 
 
 def build_game_registry() -> GameRegistry:
-    """Build default game registry with all 6 group games."""
+    """Build default game registry with all 9 game engines."""
     registry = GameRegistry()
     registry.register(SpyGame())
     registry.register(TicTacToeGame())
@@ -36,4 +39,7 @@ def build_game_registry() -> GameRegistry:
     registry.register(QuizGame())
     registry.register(WordGuessGame())
     registry.register(DiceDuelGame())
+    registry.register(BlackjackGame())
+    registry.register(MinefieldGame())
+    registry.register(CodebreakerGame())
     return registry

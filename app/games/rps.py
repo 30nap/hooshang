@@ -1,7 +1,8 @@
-"""Two-player Best-of-3 Rock-Paper-Scissors hidden-pick duel engine."""
+"""Two-player Best-of-3/5 Rock-Paper-Scissors hidden-pick duel engine with optional wager & AI."""
 
 from __future__ import annotations
 
+import random
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -10,6 +11,7 @@ from telebot.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.config import Settings
 from app.games.base import (
+    BOT_PLAYER_ID,
     BaseGame,
     GameActionResult,
     add_player_to_state,
@@ -18,23 +20,27 @@ from app.games.base import (
     get_player_name,
 )
 from app.models import GameSession
-from app.utils import format_num, utcnow
+from app.services.economy import adjust_coins
+from app.utils import esc, format_num, to_ascii_digits, utcnow
 
 _CHOICES = ("rock", "paper", "scissors")
 _BEATS = {"rock": "scissors", "scissors": "paper", "paper": "rock"}
 _EMOJI = {"rock": "🪨", "paper": "📄", "scissors": "✂️"}
 _LABEL_FA = {"rock": "🪨 سنگ", "paper": "📄 کاغذ", "scissors": "✂️ قیچی"}
 _LABEL_EN = {"rock": "🪨 Rock", "paper": "📄 Paper", "scissors": "✂️ Scissors"}
+MIN_RPS_BET = 10
+MAX_RPS_BET = 500
 
 
 class RpsGame(BaseGame):
-    """Best-of-3 hidden-selection Rock-Paper-Scissors duel."""
+    """Best-of-3 or Best-of-5 hidden-selection Rock-Paper-Scissors duel."""
 
     game_type = "rps"
     title_fa = "🪨📄✂️ سنگ-کاغذ-قیچی"
     title_en = "🪨📄✂️ Rock-Paper-Scissors"
     min_players = 2
     max_players = 2
+    allow_private = True
 
     def create_initial_state(
         self,
@@ -48,24 +54,78 @@ class RpsGame(BaseGame):
         args: str = "",
     ) -> tuple[str, dict[str, Any], datetime | None]:
         invited_id: int | None = None
-        if args.strip().isdigit():
-            parsed = int(args.strip())
-            if parsed != creator_id:
-                invited_id = parsed
+        vs_bot = False
+        best_of = 3
+        bet = 0
+        rematch_args = args.strip()
+
+        for token in to_ascii_digits(args).strip().split():
+            low = token.lower()
+            if low in ("bot", "ai", "ربات", "هوشنگ"):
+                vs_bot = True
+            elif low in ("bo5", "5"):
+                best_of = 5
+            elif low in ("bo3", "3"):
+                best_of = 3
+            elif low.isdigit():
+                val = int(low)
+                if val > 10000 and val != creator_id:
+                    invited_id = val
+                elif val >= MIN_RPS_BET:
+                    bet = max(MIN_RPS_BET, min(val, MAX_RPS_BET))
+
+        if vs_bot:
+            bet = 0
+            invited_id = None
+
+        if bet > 0:
+            ok, bal = adjust_coins(
+                session,
+                chat_id,
+                creator_id,
+                -bet,
+                display_name=creator_name,
+                username=creator_username,
+                starter_coins=settings.starter_coins,
+            )
+            if not ok:
+                raise ValueError(
+                    f"سکه کافی نداری! موجودی تو: {format_num(bal, lang)} سکه (شرط: {format_num(bet, lang)})"
+                    if lang == "fa"
+                    else f"Not enough coins! Balance: {bal}, bet: {bet}."
+                )
 
         state: dict[str, Any] = {
             "players": {},
             "player_order": [],
             "invited_id": invited_id,
+            "vs_bot": vs_bot,
+            "best_of": best_of,
+            "target_wins": (best_of // 2) + 1,
+            "bet": bet,
+            "pot": bet,
             "scores": {str(creator_id): 0},
             "picks": {},
             "round": 1,
+            "history": [],
             "last_summary": None,
             "winner_uid": None,
+            "rematch_args": "bot" if vs_bot else rematch_args,
         }
         add_player_to_state(state, creator_id, creator_name, creator_username)
+        if vs_bot:
+            self._start_vs_bot(state, lang)
+            return "active", state, utcnow() + timedelta(minutes=10)
+
         expires = utcnow() + timedelta(seconds=settings.game_lobby_timeout_seconds)
         return "lobby", state, expires
+
+    @staticmethod
+    def _start_vs_bot(state: dict[str, Any], lang: str) -> None:
+        bot_name = "هوشنگ" if lang == "fa" else "Hooshang"
+        add_player_to_state(state, BOT_PLAYER_ID, bot_name, None)
+        state["scores"][str(BOT_PLAYER_ID)] = 0
+        state["vs_bot"] = True
 
     def render(
         self,
@@ -76,37 +136,53 @@ class RpsGame(BaseGame):
         gid = game_session.id
         order: list[int] = state.get("player_order", [])
         creator_mention = get_player_mention(state, order[0]) if order else "-"
+        best_of = int(state.get("best_of", 3))
+        bet = int(state.get("bet", 0))
 
         if game_session.status == "lobby":
+            bet_fa = f"\n🪙 شرط ورودی: <b>{format_num(bet, lang)} سکه</b>" if bet else ""
+            bet_en = f"\n🪙 Entry Wager: <b>{bet} coins</b>" if bet else ""
             if lang == "fa":
                 text = (
-                    "🪨📄✂️ <b>دوئل سنگ-کاغذ-قیچی (۳ دستی)</b>\n\n"
-                    f"👤 چالش‌گر: {creator_mention}\n"
-                    "⏳ منتظر یک نفر برای قبول دوئل..."
+                    f"🪨📄✂️ <b>دوئل سنگ-کاغذ-قیچی ({format_num(best_of, lang)} دستی)</b>\n\n"
+                    f"👤 چالش‌گر: {creator_mention}{bet_fa}\n"
+                    "⏳ منتظر حریف برای قبول دوئل..."
                 )
-                kb = InlineKeyboardMarkup(
+                rows = [
                     [
-                        [
-                            InlineKeyboardButton("⚔️ قبول دوئل", callback_data=f"g:{gid}:join"),
-                            InlineKeyboardButton("❌ لغو", callback_data=f"g:{gid}:cancel"),
-                        ]
-                    ]
-                )
+                        InlineKeyboardButton("⚔️ قبول دوئل", callback_data=f"g:{gid}:join"),
+                        InlineKeyboardButton(
+                            f"🎯 حالت: {format_num(best_of, lang)} دستی",
+                            callback_data=f"g:{gid}:mode",
+                        ),
+                    ],
+                ]
+                ctrl = []
+                if bet == 0 and not state.get("invited_id"):
+                    ctrl.append(InlineKeyboardButton("🤖 بازی با هوشنگ", callback_data=f"g:{gid}:vs_bot"))
+                ctrl.append(InlineKeyboardButton("❌ لغو", callback_data=f"g:{gid}:cancel"))
+                rows.append(ctrl)
             else:
                 text = (
-                    "🪨📄✂️ <b>Rock-Paper-Scissors Duel (Best of 3)</b>\n\n"
-                    f"👤 Challenger: {creator_mention}\n"
+                    f"🪨📄✂️ <b>Rock-Paper-Scissors Duel (Best of {best_of})</b>\n\n"
+                    f"👤 Challenger: {creator_mention}{bet_en}\n"
                     "⏳ Waiting for an opponent..."
                 )
-                kb = InlineKeyboardMarkup(
+                rows = [
                     [
-                        [
-                            InlineKeyboardButton("⚔️ Accept Duel", callback_data=f"g:{gid}:join"),
-                            InlineKeyboardButton("❌ Cancel", callback_data=f"g:{gid}:cancel"),
-                        ]
-                    ]
-                )
-            return text, kb
+                        InlineKeyboardButton("⚔️ Accept Duel", callback_data=f"g:{gid}:join"),
+                        InlineKeyboardButton(
+                            f"🎯 Mode: Best of {best_of}",
+                            callback_data=f"g:{gid}:mode",
+                        ),
+                    ],
+                ]
+                ctrl = []
+                if bet == 0 and not state.get("invited_id"):
+                    ctrl.append(InlineKeyboardButton("🤖 Play vs Hooshang", callback_data=f"g:{gid}:vs_bot"))
+                ctrl.append(InlineKeyboardButton("❌ Cancel", callback_data=f"g:{gid}:cancel"))
+                rows.append(ctrl)
+            return text, InlineKeyboardMarkup(rows)
 
         p1, p2 = order[0], order[1]
         scores = state.get("scores", {})
@@ -118,21 +194,43 @@ class RpsGame(BaseGame):
         )
         last_summary = state.get("last_summary")
         last_block = f"\n\n{last_summary}" if last_summary else ""
+        pot = int(state.get("pot", 0))
 
         if game_session.status == "finished":
             winner_uid = int(state["winner_uid"])
             w_mention = get_player_mention(state, winner_uid)
+            rematch_kb = InlineKeyboardMarkup(
+                [
+                    [
+                        InlineKeyboardButton(
+                            "🔄 بازی مجدد" if lang == "fa" else "🔄 Rematch",
+                            callback_data=f"g:{gid}:rematch",
+                        )
+                    ]
+                ]
+            )
+            if winner_uid == BOT_PLAYER_ID:
+                msg = (
+                    f"🪨📄✂️ <b>پایان دوئل!</b>\n{score_line}{last_block}\n\n"
+                    "🤖 <b>هوشنگ این دوئل را برد!</b> دوباره امتحان کن 😉"
+                    if lang == "fa"
+                    else f"🪨📄✂️ <b>Duel Finished!</b>\n{score_line}{last_block}\n\n"
+                    "🤖 <b>Hooshang wins this duel!</b> Try a rematch 😉"
+                )
+                return msg, rematch_kb
+
+            reward = pot if bet > 0 else (40 if state.get("vs_bot") else 70)
             if lang == "fa":
                 text = (
                     f"🪨📄✂️ <b>پایان دوئل!</b>\n{score_line}{last_block}\n\n"
-                    f"🏆 <b>برنده نهایی: {w_mention}</b> (+۷۰ سکه 🪙)"
+                    f"🏆 <b>برنده نهایی: {w_mention}</b> (+{format_num(reward, lang)} سکه 🪙)"
                 )
             else:
                 text = (
                     f"🪨📄✂️ <b>Duel Finished!</b>\n{score_line}{last_block}\n\n"
-                    f"🏆 <b>Match Winner: {w_mention}</b> (+70 coins 🪙)"
+                    f"🏆 <b>Match Winner: {w_mention}</b> (+{reward} coins 🪙)"
                 )
-            return text, None
+            return text, rematch_kb
 
         picks = state.get("picks", {})
         p1_status = "✅" if str(p1) in picks else "⏳"
@@ -156,18 +254,20 @@ class RpsGame(BaseGame):
         )
 
         if lang == "fa":
+            bet_hdr = f" | 💰 جایزه: {format_num(pot, lang)} سکه" if bet > 0 else ""
             text = (
-                f"🪨📄✂️ <b>دوئل سنگ-کاغذ-قیچی — دست {format_num(state.get('round', 1), lang)}</b>\n"
+                f"🪨📄✂️ <b>دوئل سنگ-کاغذ-قیچی — دست {format_num(state.get('round', 1), lang)}</b>{bet_hdr}\n"
                 f"{score_line}{last_block}\n\n"
-                f"وضعیت انتخاب مخفی: {get_player_name(state, p1)} {p1_status} | {get_player_name(state, p2)} {p2_status}\n"
-                "👇 انتخابت رو بزن (حریف تا وقتی خودش نزنه نمی‌بینه!):"
+                f"وضعیت انتخاب مخفی: {esc(get_player_name(state, p1))} {p1_status} | {esc(get_player_name(state, p2))} {p2_status}\n"
+                "👇 انتخابت را بزن (تا زمانی که هر دو انتخاب نکنید، دست رو نمی‌شود!):"
             )
         else:
+            bet_hdr = f" | 💰 Pot: {pot} coins" if bet > 0 else ""
             text = (
-                f"🪨📄✂️ <b>RPS Duel — Round {state.get('round', 1)}</b>\n"
+                f"🪨📄✂️ <b>RPS Duel — Round {state.get('round', 1)}</b>{bet_hdr}\n"
                 f"{score_line}{last_block}\n\n"
-                f"Hidden picks: {get_player_name(state, p1)} {p1_status} | {get_player_name(state, p2)} {p2_status}\n"
-                "👇 Pick below (stays hidden until both choose!):"
+                f"Hidden picks: {esc(get_player_name(state, p1))} {p1_status} | {esc(get_player_name(state, p2))} {p2_status}\n"
+                "👇 Pick below (stays hidden until both players lock in!):"
             )
         return text, kb
 
@@ -190,18 +290,72 @@ class RpsGame(BaseGame):
             return GameActionResult(edit_message=False)
 
         order: list[int] = state.get("player_order", [])
+        if action == "mode" and game_session.status == "lobby":
+            if user_id != game_session.creator_id and not is_admin:
+                return GameActionResult(
+                    edit_message=False,
+                    alert_text="فقط سازنده می‌تواند تعداد دست‌ها را تغییر دهد." if lang == "fa" else "Only the creator can change match mode.",
+                )
+            new_bo = 5 if int(state.get("best_of", 3)) == 3 else 3
+            state["best_of"] = new_bo
+            state["target_wins"] = (new_bo // 2) + 1
+            return GameActionResult(
+                alert_text=f"حالت روی {format_num(new_bo, lang)} دستی تنظیم شد" if lang == "fa" else f"Switched to Best of {new_bo}"
+            )
+
+        if action == "vs_bot" and game_session.status == "lobby":
+            if user_id != game_session.creator_id and not is_admin:
+                return GameActionResult(
+                    edit_message=False,
+                    alert_text="فقط سازنده می‌تواند بازی مقابل هوشنگ را شروع کند." if lang == "fa" else "Only creator can switch to vs AI.",
+                )
+            if int(state.get("bet", 0)) > 0:
+                return GameActionResult(
+                    edit_message=False,
+                    alert_text="بازی با هوشنگ بدون شرط سکه است!" if lang == "fa" else "AI matches cannot use coin bets!",
+                )
+            self._start_vs_bot(state, lang)
+            state["rematch_args"] = "bot"
+            game_session.status = "active"
+            game_session.expires_at = utcnow() + timedelta(minutes=10)
+            return GameActionResult(alert_text="دوئل با هوشنگ شروع شد! 🤖" if lang == "fa" else "Duel vs Hooshang started! 🤖")
+
         if action == "join" and game_session.status == "lobby":
             if user_id in order:
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="خودت منتظر حریفی!" if lang == "fa" else "You're waiting for an opponent!",
+                    alert_text="خودت منتظر حریف هستی!" if lang == "fa" else "You're waiting for an opponent!",
                 )
             invited_id = state.get("invited_id")
             if invited_id and user_id != int(invited_id):
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="این دوئل برای شخص دیگری ارسال شده!" if lang == "fa" else "This duel is for someone else!",
+                    alert_text="این دوئل اختصاصی برای فرد دیگری فرستاده شده است!" if lang == "fa" else "This duel was sent to someone else!",
                 )
+
+            bet = int(state.get("bet", 0))
+            if bet > 0:
+                ok, bal = adjust_coins(
+                    session,
+                    game_session.chat_id,
+                    user_id,
+                    -bet,
+                    display_name=display_name,
+                    username=username,
+                    starter_coins=settings.starter_coins,
+                )
+                if not ok:
+                    return GameActionResult(
+                        edit_message=False,
+                        alert_text=(
+                            f"سکه کافی نداری! موجودی: {format_num(bal, lang)}"
+                            if lang == "fa"
+                            else f"Not enough coins! Balance: {bal}"
+                        ),
+                        show_alert=True,
+                    )
+                state["pot"] = int(state.get("pot", 0)) + bet
+
             add_player_to_state(state, user_id, display_name, username)
             state["scores"][str(user_id)] = 0
             game_session.status = "active"
@@ -222,18 +376,22 @@ class RpsGame(BaseGame):
             if str(user_id) in picks:
                 return GameActionResult(
                     edit_message=False,
-                    alert_text="قبلاً تو این دست انتخاب کردی!" if lang == "fa" else "Already locked in for this round!",
+                    alert_text="قبلاً در این دست انتخابت را ثبت کرده‌ای!" if lang == "fa" else "Already locked in for this round!",
                 )
             picks[str(user_id)] = param
             p1, p2 = order[0], order[1]
+
+            if state.get("vs_bot") and str(BOT_PLAYER_ID) not in picks:
+                picks[str(BOT_PLAYER_ID)] = random.choice(_CHOICES)
+
             if str(p1) not in picks or str(p2) not in picks:
                 return GameActionResult(
                     alert_text=f"انتخابت ({_EMOJI[param]}) ثبت شد! منتظر حریف..." if lang == "fa" else f"Locked {_EMOJI[param]}! Waiting for opponent..."
                 )
 
             c1, c2 = picks[str(p1)], picks[str(p2)]
-            n1, n2 = get_player_name(state, p1), get_player_name(state, p2)
-            reveal = f"{n1}: {_EMOJI[c1]}  vs  {_EMOJI[c2]} :{n2}"
+            n1, n2 = esc(get_player_name(state, p1)), esc(get_player_name(state, p2))
+            reveal = f"{n1} {_EMOJI[c1]}  ⚔️  {_EMOJI[c2]} {n2}"
             if c1 == c2:
                 state["last_summary"] = (
                     f"🤝 مساوی! ({reveal})" if lang == "fa" else f"🤝 Tie round! ({reveal})"
@@ -241,28 +399,77 @@ class RpsGame(BaseGame):
             elif _BEATS[c1] == c2:
                 state["scores"][str(p1)] += 1
                 state["last_summary"] = (
-                    f"⚡ {n1} این دست رو برد! ({reveal})"
+                    f"⚡ {n1} این دست را برد! ({reveal})"
                     if lang == "fa"
                     else f"⚡ {n1} wins the round! ({reveal})"
                 )
             else:
                 state["scores"][str(p2)] += 1
                 state["last_summary"] = (
-                    f"⚡ {n2} این دست رو برد! ({reveal})"
+                    f"⚡ {n2} این دست را برد! ({reveal})"
                     if lang == "fa"
                     else f"⚡ {n2} wins the round! ({reveal})"
                 )
 
             state["picks"] = {}
+            target_wins = int(state.get("target_wins", 2))
             s1, s2 = state["scores"][str(p1)], state["scores"][str(p2)]
-            if s1 >= 2 or s2 >= 2:
-                winner_uid = p1 if s1 >= 2 else p2
+            if s1 >= target_wins or s2 >= target_wins:
+                winner_uid = p1 if s1 >= target_wins else p2
                 state["winner_uid"] = winner_uid
                 game_session.status = "finished"
-                award_game_winners(session, game_session, state, {winner_uid}, settings, coins_winner=70)
+                bet = int(state.get("bet", 0))
+                pot = int(state.get("pot", 0))
+                if bet > 0:
+                    deltas = {uid: (pot if uid == winner_uid else 0) for uid in order if uid > 0}
+                    award_game_winners(
+                        session,
+                        game_session,
+                        state,
+                        {winner_uid},
+                        settings,
+                        custom_coin_deltas=deltas,
+                    )
+                else:
+                    coins_win = 40 if state.get("vs_bot") else 70
+                    coins_part = 5 if state.get("vs_bot") else 15
+                    award_game_winners(
+                        session,
+                        game_session,
+                        state,
+                        {winner_uid},
+                        settings,
+                        coins_winner=coins_win,
+                        coins_participant=coins_part,
+                    )
                 return GameActionResult()
 
             state["round"] += 1
             return GameActionResult()
 
         return GameActionResult(edit_message=False)
+
+    def on_cancel(
+        self,
+        session: Session,
+        game_session: GameSession,
+        state: dict[str, Any],
+        settings: Settings,
+    ) -> None:
+        bet = int(state.get("bet", 0))
+        if bet <= 0 or state.get("refunded") or state.get("rewards_granted"):
+            return
+        state["refunded"] = True
+        for uid in state.get("player_order", []):
+            if int(uid) <= 0:
+                continue
+            info = state.get("players", {}).get(str(uid), {})
+            adjust_coins(
+                session,
+                game_session.chat_id,
+                int(uid),
+                bet,
+                display_name=str(info.get("name") or "Player"),
+                username=info.get("username"),
+                starter_coins=settings.starter_coins,
+            )

@@ -1,4 +1,4 @@
-"""Handlers for multiplayer group games, lobby creation, inline callbacks, and reply guesses."""
+"""Handlers for multiplayer & solo games, lobby creation, inline callbacks, expiration & rematch."""
 
 from __future__ import annotations
 
@@ -10,13 +10,14 @@ from telebot import TeleBot
 from telebot.types import CallbackQuery, Message, User
 
 from app.i18n import normalize_lang, t
-from app.keyboards import build_games_hub_keyboard
+from app.keyboards import build_active_games_keyboard, build_games_hub_keyboard
 from app.models import GameSession
 from app.services.economy import get_or_create_group_settings
 from app.utils import (
     display_name_from_user,
     ensure_utc,
     is_chat_admin,
+    is_group_chat,
     safe_answer_callback,
     safe_edit_message,
     send_safe_message,
@@ -29,10 +30,23 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _expire_stale_games(ctx: BotContext, chat_id: int, game_type: str | None = None) -> None:
-    """Auto-cancel any expired active/lobby games and refund coins if applicable."""
+def expire_stale_games(
+    ctx: BotContext,
+    chat_id: int,
+    game_type: str | None = None,
+    *,
+    bot: TeleBot | None = None,
+) -> int:
+    """Auto-cancel any expired active/lobby games, refund coins, and clean up stale messages."""
     now = utcnow()
+    expired_msgs: list[tuple[int, str]] = []
     with ctx.db.session() as session:
+        gs_cfg = get_or_create_group_settings(
+            session,
+            chat_id,
+            default_language=ctx.settings.default_language,
+        )
+        lang = normalize_lang(gs_cfg.language)
         stmt = select(GameSession).where(
             GameSession.chat_id == chat_id,
             GameSession.status.in_(("lobby", "active")),
@@ -51,8 +65,15 @@ def _expire_stale_games(ctx: BotContext, chat_id: int, game_type: str | None = N
                     gs.set_state(state)
                 gs.status = "cancelled"
                 changed = True
+                if gs.message_id:
+                    expired_msgs.append((int(gs.message_id), lang))
         if changed:
             session.commit()
+
+    if bot is not None:
+        for msg_id, msg_lang in expired_msgs:
+            safe_edit_message(bot, chat_id, msg_id, text=t(msg_lang, "game_expired_ok"), reply_markup=None)
+    return len(expired_msgs)
 
 
 def _launch_game(
@@ -60,6 +81,7 @@ def _launch_game(
     ctx: BotContext,
     *,
     chat_id: int,
+    chat_type: str | None,
     chat_title: str,
     user: User,
     game_type: str,
@@ -70,12 +92,9 @@ def _launch_game(
 
     Returns an error string if blocked/invalid, or None on success.
     """
-    engine = ctx.registry.get(game_type)
-    if engine is None:
-        return "Unknown game."
-
-    _expire_stale_games(ctx, chat_id, game_type)
+    expire_stale_games(ctx, chat_id, game_type, bot=bot)
     creator_name = display_name_from_user(user)
+    in_group = is_group_chat(chat_type)
 
     with ctx.db.session() as session:
         group_cfg = get_or_create_group_settings(
@@ -85,6 +104,15 @@ def _launch_game(
             default_language=ctx.settings.default_language,
         )
         lang = normalize_lang(group_cfg.language)
+        engine = ctx.registry.get(game_type)
+        if engine is None:
+            session.commit()
+            return t(lang, "unknown_game")
+
+        if not in_group and not engine.allow_private:
+            session.commit()
+            return t(lang, "group_only")
+
         if not group_cfg.games_enabled:
             session.commit()
             return t(lang, "games_disabled")
@@ -100,6 +128,10 @@ def _launch_game(
             session.commit()
             return t(lang, "game_already_active")
 
+        effective_args = args
+        if not in_group and not effective_args and game_type in ("ttt", "rps"):
+            effective_args = "bot"
+
         try:
             init_status, state, expires_at = engine.create_initial_state(
                 session,
@@ -109,7 +141,7 @@ def _launch_game(
                 getattr(user, "username", None),
                 lang,
                 ctx.settings,
-                args=args,
+                args=effective_args,
             )
         except ValueError as exc:
             session.rollback()
@@ -158,6 +190,7 @@ def start_game_from_callback(
         bot,
         ctx,
         chat_id=call.message.chat.id,
+        chat_type=call.message.chat.type,
         chat_title=getattr(call.message.chat, "title", None) or "",
         user=call.from_user,
         game_type=game_type,
@@ -168,6 +201,33 @@ def start_game_from_callback(
     safe_answer_callback(bot, call.id)
 
 
+def send_active_games_panel(bot: TeleBot, ctx: BotContext, chat_id: int, lang: str) -> None:
+    """List open lobby/active games in the chat with cancel buttons."""
+    expire_stale_games(ctx, chat_id, bot=bot)
+    with ctx.db.session() as session:
+        open_games = list(
+            session.execute(
+                select(GameSession)
+                .where(
+                    GameSession.chat_id == chat_id,
+                    GameSession.status.in_(("lobby", "active")),
+                )
+                .order_by(GameSession.id.desc())
+            )
+            .scalars()
+            .all()
+        )
+    if not open_games:
+        send_safe_message(bot, chat_id, t(lang, "no_active_games"))
+        return
+    send_safe_message(
+        bot,
+        chat_id,
+        t(lang, "active_games_title"),
+        reply_markup=build_active_games_keyboard(open_games, ctx.registry, lang),
+    )
+
+
 def _command_args(message: Message) -> str:
     text = (message.text or "").strip()
     parts = text.split(maxsplit=1)
@@ -175,10 +235,12 @@ def _command_args(message: Message) -> str:
 
 
 def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
-    """Register game launcher commands, cancel command, and g:* callbacks."""
+    """Register game launcher commands, activegames, cancelgame, and g:* callbacks."""
+    from app.bot import resolve_bot_username
 
     @bot.message_handler(commands=["games", "play"])
     def cmd_games_hub(message: Message) -> None:
+        in_group = is_group_chat(message.chat.type)
         with ctx.db.session() as session:
             gs = get_or_create_group_settings(
                 session,
@@ -188,14 +250,21 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
             )
             session.commit()
             lang = normalize_lang(gs.language)
-            if not gs.games_enabled:
+            if in_group and not gs.games_enabled:
                 send_safe_message(bot, message.chat.id, t(lang, "games_disabled"))
                 return
+
+        bot_username = None if in_group else resolve_bot_username(bot, ctx)
+        title_key = "games_hub_title" if in_group else "games_hub_private_title"
         send_safe_message(
             bot,
             message.chat.id,
-            t(lang, "games_hub_title"),
-            reply_markup=build_games_hub_keyboard(lang),
+            t(lang, title_key),
+            reply_markup=build_games_hub_keyboard(
+                lang,
+                is_group=in_group,
+                bot_username=bot_username,
+            ),
         )
 
     def _register_game_cmd(cmd: str, game_type: str, allow_reply_invite: bool = False) -> None:
@@ -206,17 +275,18 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
             args = _command_args(message)
             if (
                 allow_reply_invite
-                and not args
                 and message.reply_to_message
                 and message.reply_to_message.from_user
                 and not message.reply_to_message.from_user.is_bot
             ):
-                args = str(message.reply_to_message.from_user.id)
+                inv = str(message.reply_to_message.from_user.id)
+                args = f"{inv} {args}".strip() if args else inv
 
             err = _launch_game(
                 bot,
                 ctx,
                 chat_id=message.chat.id,
+                chat_type=message.chat.type,
                 chat_title=getattr(message.chat, "title", None) or "",
                 user=message.from_user,
                 game_type=game_type,
@@ -237,6 +307,22 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
     _register_game_cmd("quiz", "quiz")
     _register_game_cmd("word", "word")
     _register_game_cmd("dice", "dice")
+    _register_game_cmd("bj", "bj")
+    _register_game_cmd("mine", "mine")
+    _register_game_cmd("code", "code")
+
+    @bot.message_handler(commands=["activegames"])
+    def cmd_active_games(message: Message) -> None:
+        with ctx.db.session() as session:
+            gs_cfg = get_or_create_group_settings(
+                session,
+                message.chat.id,
+                title=getattr(message.chat, "title", None) or "",
+                default_language=ctx.settings.default_language,
+            )
+            session.commit()
+            lang = normalize_lang(gs_cfg.language)
+        send_active_games_panel(bot, ctx, message.chat.id, lang)
 
     @bot.message_handler(commands=["cancelgame"])
     def cmd_cancel_game(message: Message) -> None:
@@ -244,6 +330,7 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
             return
         chat_id = message.chat.id
         admin = is_chat_admin(bot, chat_id, message.from_user.id, message.chat.type)
+        filter_type = _command_args(message).lower().lstrip("/")
 
         with ctx.db.session() as session:
             gs_cfg = get_or_create_group_settings(
@@ -253,18 +340,17 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
                 default_language=ctx.settings.default_language,
             )
             lang = normalize_lang(gs_cfg.language)
-            open_games = list(
-                session.execute(
-                    select(GameSession)
-                    .where(
-                        GameSession.chat_id == chat_id,
-                        GameSession.status.in_(("lobby", "active")),
-                    )
-                    .order_by(GameSession.id.desc())
+            stmt = (
+                select(GameSession)
+                .where(
+                    GameSession.chat_id == chat_id,
+                    GameSession.status.in_(("lobby", "active")),
                 )
-                .scalars()
-                .all()
+                .order_by(GameSession.id.desc())
             )
+            if filter_type:
+                stmt = stmt.where(GameSession.game_type == filter_type)
+            open_games = list(session.execute(stmt).scalars().all())
             if not open_games:
                 session.commit()
                 send_safe_message(bot, chat_id, t(lang, "no_active_games"))
@@ -306,22 +392,28 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
         action = parts[2]
         param = parts[3] if len(parts) > 3 else None
         chat_id = call.message.chat.id
+        chat_type = call.message.chat.type
+        chat_title = getattr(call.message.chat, "title", None) or ""
         msg_id = call.message.message_id
         user = call.from_user
-        admin = is_chat_admin(bot, chat_id, user.id, call.message.chat.type)
+        admin = is_chat_admin(bot, chat_id, user.id, chat_type)
 
         with ctx.db.session() as session:
             gs_cfg = get_or_create_group_settings(
                 session,
                 chat_id,
-                title=getattr(call.message.chat, "title", None) or "",
+                title=chat_title,
                 default_language=ctx.settings.default_language,
             )
             lang = normalize_lang(gs_cfg.language)
             game_session = session.get(GameSession, game_id)
             if game_session is None or game_session.chat_id != chat_id:
                 session.commit()
-                safe_answer_callback(bot, call.id, "این بازی دیگه در دسترس نیست." if lang == "fa" else "Game not found.")
+                safe_answer_callback(
+                    bot,
+                    call.id,
+                    "این بازی دیگر در دسترس نیست." if lang == "fa" else "Game not found.",
+                )
                 return
 
             engine = ctx.registry.get(game_session.game_type)
@@ -331,6 +423,41 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
                 return
 
             state = game_session.get_state()
+
+            # Auto-expire stale sessions on interaction
+            exp = ensure_utc(game_session.expires_at)
+            if game_session.status in ("lobby", "active") and exp is not None and exp <= utcnow():
+                engine.on_cancel(session, game_session, state, ctx.settings)
+                game_session.set_state(state)
+                game_session.status = "cancelled"
+                session.commit()
+                safe_answer_callback(bot, call.id, t(lang, "game_expired_ok"), show_alert=True)
+                safe_edit_message(bot, chat_id, msg_id, text=t(lang, "game_expired_ok"), reply_markup=None)
+                return
+
+            if action == "rematch":
+                if game_session.status not in ("finished", "cancelled"):
+                    session.commit()
+                    safe_answer_callback(bot, call.id)
+                    return
+                rematch_args = str(state.get("rematch_args") or "")
+                gtype = game_session.game_type
+                session.commit()
+                err = _launch_game(
+                    bot,
+                    ctx,
+                    chat_id=chat_id,
+                    chat_type=chat_type,
+                    chat_title=chat_title,
+                    user=user,
+                    game_type=gtype,
+                    args=rematch_args,
+                )
+                if err:
+                    safe_answer_callback(bot, call.id, err, show_alert=True)
+                else:
+                    safe_answer_callback(bot, call.id)
+                return
 
             if action == "cancel":
                 if game_session.status in ("finished", "cancelled"):
@@ -344,9 +471,12 @@ def register_game_handlers(bot: TeleBot, ctx: BotContext) -> None:
                 engine.on_cancel(session, game_session, state, ctx.settings)
                 game_session.set_state(state)
                 game_session.status = "cancelled"
+                target_msg_id = game_session.message_id or msg_id
                 session.commit()
                 safe_answer_callback(bot, call.id, t(lang, "game_cancelled_ok"))
-                safe_edit_message(bot, chat_id, msg_id, text=t(lang, "game_cancelled_ok"), reply_markup=None)
+                safe_edit_message(bot, chat_id, target_msg_id, text=t(lang, "game_cancelled_ok"), reply_markup=None)
+                if target_msg_id != msg_id:
+                    safe_edit_message(bot, chat_id, msg_id, reply_markup=None)
                 return
 
             result = engine.handle_action(
