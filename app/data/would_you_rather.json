@@ -1,0 +1,20 @@
+[
+  {"id": "wyr1", "a_fa": "بتونی ذهن بقیه رو بخونی", "b_fa": "بتونی نامرئی بشی", "a_en": "Read anyone's mind", "b_en": "Turn invisible anytime"},
+  {"id": "wyr2", "a_fa": "به ۱۰ سال آینده سفر کنی", "b_fa": "به ۱۰ سال گذشته برگردی", "a_en": "Travel 10 years into the future", "b_en": "Go back 10 years into the past"},
+  {"id": "wyr3", "a_fa": "تا آخر عمر فقط پیتزا بخوری", "b_fa": "تا آخر عمر فقط کباب بخوری", "a_en": "Eat only pizza forever", "b_en": "Eat only burgers forever"},
+  {"id": "wyr4", "a_fa": "همیشه ترافیک برات سبز باشه", "b_fa": "هیچ‌وقت تو صف منتظر نمونی", "a_en": "Always hit green traffic lights", "b_en": "Never wait in a line again"},
+  {"id": "wyr5", "a_fa": "گوشیت هیچ‌وقت شارژ تموم نکنه", "b_fa": "اینترنتت همیشه پرسرعت و رایگان باشه", "a_en": "Infinite phone battery", "b_en": "Infinite super-fast free Wi-Fi"},
+  {"id": "wyr6", "a_fa": "هر زبانی تو دنیا رو روان صحبت کنی", "b_fa": "بتونی با حیوانات حرف بزنی", "a_en": "Speak every human language fluently", "b_en": "Talk to animals"},
+  {"id": "wyr7", "a_fa": "تو جزیره استوایی همیشه آفتابی زندگی کنی", "b_fa": "تو کلبه برفی کوهستانی زندگی کنی", "a_en": "Live on a sunny tropical island", "b_en": "Live in a cozy snowy mountain cabin"},
+  {"id": "wyr8", "a_fa": "اصلاً نیازی به خواب نداشته باشی", "b_fa": "هر وقت بخوای تو ۳ ثانیه خوابت ببره", "a_en": "Never need sleep again", "b_en": "Fall asleep in 3 seconds on command"},
+  {"id": "wyr9", "a_fa": "صدای فوق‌العاده برای خوانندگی داشته باشی", "b_fa": "آشپز درجه یک دنیا باشی", "a_en": "Have an amazing singing voice", "b_en": "Be a world-class chef"},
+  {"id": "wyr10", "a_fa": "هر روز ۱ میلیون تومان مفتی بگیری", "b_fa": "همین الان یکجا ۱ میلیارد بگیری", "a_en": "Get $50 every day for life", "b_en": "Get $100,000 right now"},
+  {"id": "wyr11", "a_fa": "فقط فیلم و سریال ببینی (بدون بازی)", "b_fa": "فقط بازی ویدیویی کنی (بدون فیلم)", "a_en": "Only watch movies/shows (no games)", "b_en": "Only play video games (no movies)"},
+  {"id": "wyr12", "a_fa": "وسط تابستون همیشه برف بیاد", "b_fa": "وسط زمستون همیشه هوا بهاری باشه", "a_en": "Snowy summers", "b_en": "Spring-like winters"},
+  {"id": "wyr13", "a_fa": "بتونی پرواز کنی (به سرعت دویدن)", "b_fa": "بتونی تلپورت کنی ولی روزی فقط یک بار", "a_en": "Fly at running speed", "b_en": "Teleport once per day"},
+  {"id": "wyr14", "a_fa": "همیشه بوی قهوه تازه بدی", "b_fa": "همیشه بوی بارون و خاک بارون‌خورده بدی", "a_en": "Always smell like fresh coffee", "b_en": "Always smell like fresh rain"},
+  {"id": "wyr15", "a_fa": "یه اژدهای کوچیک خانگی داشته باشی", "b_fa": "یه ربات دستیار همه کاره داشته باشی", "a_en": "Own a tiny pet dragon", "b_en": "Own a personal helper robot"},
+  {"id": "wyr16", "a_fa": "همیشه صبح زود سرحال بیدار شی", "b_fa": "شب‌ها تا ۳ صبح پرانرژی باشی", "a_en": "Always wake up energized at 6 AM", "b_en": "Stay full of energy until 3 AM"},
+  {"id": "wyr17", "a_fa": "بدونی دقیقا چه زمانی اتفاق مهمی میفته", "b_fa": "تغییرش بدی ولی یادت بره", "a_en": "Know one true spoiler about your future", "b_en": "Surprise yourself completely"},
+  {"id": "wyr18", "a_fa": "تو همه بازی‌ها شانست بالا باشه", "b_fa": "تو همه بازی‌ها استراتژیت قوی باشه", "a_en": "Have unbeatable luck in games", "b_en": "Have unbeatable strategy in games"}
+]

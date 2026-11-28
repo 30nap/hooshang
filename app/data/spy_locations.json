@@ -1,0 +1,142 @@
+[
+  {
+    "id": "airport",
+    "fa": "فرودگاه",
+    "en": "Airport",
+    "roles_fa": ["خلبان", "مهماندار", "مسافر", "مامور گمرک", "نگهبان", "کارمند گیت", "تکنسین پرواز"],
+    "roles_en": ["Pilot", "Flight Attendant", "Passenger", "Customs Officer", "Security Guard", "Gate Agent", "Flight Mechanic"]
+  },
+  {
+    "id": "hospital",
+    "fa": "بیمارستان",
+    "en": "Hospital",
+    "roles_fa": ["جراح", "پرستار", "بیمار", "داروساز", "پزشک اورژانس", "پذیرش", "پرتونگار"],
+    "roles_en": ["Surgeon", "Nurse", "Patient", "Pharmacist", "ER Doctor", "Receptionist", "Radiologist"]
+  },
+  {
+    "id": "cinema",
+    "fa": "سینما",
+    "en": "Cinema",
+    "roles_fa": ["اپراتور آپارات", "فروشنده بلیت", "تماشاگر", "فروشنده پاپ‌کورن", "منتقد فیلم", "نظافتچی سالن", "مدیر سینما"],
+    "roles_en": ["Projectionist", "Ticket Seller", "Moviegoer", "Popcorn Vendor", "Film Critic", "Usher", "Theater Manager"]
+  },
+  {
+    "id": "pirate_ship",
+    "fa": "کشتی دزدان دریایی",
+    "en": "Pirate Ship",
+    "roles_fa": ["کاپیتان", "دیده بان", "توپچی", "آشپز کشتی", "طوطی روی شانه", "ملوان", "اسیر"],
+    "roles_en": ["Captain", "Lookout", "Cannoneer", "Ship Cook", "Quartermaster", "Deckhand", "Prisoner"]
+  },
+  {
+    "id": "space_station",
+    "fa": "ایستگاه فضایی",
+    "en": "Space Station",
+    "roles_fa": ["فرمانده", "مهندس مدار", "پژوهشگر", "پزشک فضا", "خلبان شاتل", "توریست فضایی", "ربات کمکی"],
+    "roles_en": ["Commander", "Flight Engineer", "Scientist", "Space Medic", "Shuttle Pilot", "Space Tourist", "AI Specialist"]
+  },
+  {
+    "id": "restaurant",
+    "fa": "رستوران سنتی",
+    "en": "Traditional Restaurant",
+    "roles_fa": ["سرآشپز", "گارسون", "مشتری", "صندوقدار", "نوازنده زنده", "پیک موتوری", "مدیر سالن"],
+    "roles_en": ["Head Chef", "Waiter", "Customer", "Cashier", "Live Musician", "Delivery Rider", "Host"]
+  },
+  {
+    "id": "subway",
+    "fa": "ایستگاه مترو",
+    "en": "Subway Station",
+    "roles_fa": ["راهبر قطار", "مسافر عجول", "دستفروش", "مامور ایستگاه", "نوازنده خیابانی", "گردشگر", "نگهبان گیت"],
+    "roles_en": ["Train Driver", "Commuter", "Ticket Inspector", "Station Master", "Busker", "Tourist", "Security Officer"]
+  },
+  {
+    "id": "university",
+    "fa": "دانشگاه",
+    "en": "University",
+    "roles_fa": ["استاد", "دانشجوی خواب‌آلود", "مسئول سلف", "حراست", "کارمند آموزش", "کتابدار", "دانشجوی ترم اولی"],
+    "roles_en": ["Professor", "Sleepy Student", "Cafeteria Chef", "Campus Guard", "Dean", "Librarian", "Freshman"]
+  },
+  {
+    "id": "museum",
+    "fa": "موزه",
+    "en": "Museum",
+    "roles_fa": ["راهنمای تور", "نگهبان شب", "مرمت‌گر", "بازدیدکننده", "عکاس", "باستان‌شناس", "دزد آثار هنری"],
+    "roles_en": ["Tour Guide", "Night Guard", "Curator", "Visitor", "Photographer", "Archaeologist", "Art Collector"]
+  },
+  {
+    "id": "amusement_park",
+    "fa": "شهربازی",
+    "en": "Amusement Park",
+    "roles_fa": ["اپراتور ترن هوایی", "عروسک‌گردان", "فروشنده پشمک", "بچه هیجان‌زده", "عکاس", "مسئول باجه", "نگهبان"],
+    "roles_en": ["Ride Operator", "Mascot Performer", "Cotton Candy Vendor", "Thrill Seeker", "Photographer", "Ticket Booth", "Medic"]
+  },
+  {
+    "id": "bank",
+    "fa": "بانک",
+    "en": "Bank",
+    "roles_fa": ["رئیس شعبه", "تحویل‌دار", "نگهبان مسلح", "مشتری وام", "مامور خزانه", "مشاور مالی", "تعمیرکار سیستم"],
+    "roles_en": ["Branch Manager", "Teller", "Armed Guard", "Loan Applicant", "Vault Officer", "Financial Advisor", "IT Tech"]
+  },
+  {
+    "id": "submarine",
+    "fa": "زیردریایی",
+    "en": "Submarine",
+    "roles_fa": ["ناخدا", "اپراتور سونار", "مهندس موتور", "آشپز", "پزشک", "افسر اژدر", "ملوان"],
+    "roles_en": ["Captain", "Sonar Operator", "Chief Engineer", "Cook", "Medic", "Torpedo Officer", "Seaman"]
+  },
+  {
+    "id": "hotel",
+    "fa": "هتل لوکس",
+    "en": "Luxury Hotel",
+    "roles_fa": ["پذیرش", "باربر چمدان", "مهمان VIP", "خدمتکار اتاق", "آشپز صبحانه", "دروازه‌بان", "مدیر هتل"],
+    "roles_en": ["Concierge", "Bellhop", "VIP Guest", "Housekeeper", "Breakfast Chef", "Doorman", "Hotel Manager"]
+  },
+  {
+    "id": "stadium",
+    "fa": "استادیوم فوتبال",
+    "en": "Football Stadium",
+    "roles_fa": ["داور", "دروازه‌بان", "سرمربی", "گزارشگر", "تماشاگر متعصب", "عکاس کنار زمین", "پزشک تیم"],
+    "roles_en": ["Referee", "Goalkeeper", "Head Coach", "Commentator", "Superfan", "Sideline Photographer", "Team Medic"]
+  },
+  {
+    "id": "science_lab",
+    "fa": "آزمایشگاه علمی",
+    "en": "Science Lab",
+    "roles_fa": ["دانشمند ارشد", "دستیار آزمایشگاه", "تکنسین میکروسکوپ", "بازرس ایمنی", "پژوهشگر شیمی", "دانشجوی کارورز", "نگهبان"],
+    "roles_en": ["Lead Scientist", "Lab Assistant", "Microscope Tech", "Safety Inspector", "Chemist", "Intern", "Security"]
+  },
+  {
+    "id": "circus",
+    "fa": "سیرک",
+    "en": "Circus",
+    "roles_fa": ["دلقک", "بندباز", "شعبده‌باز", "مربی حیوانات", "آتش‌باز", "مجری سیرک", "تماشاگر"],
+    "roles_en": ["Clown", "Acrobat", "Magician", "Animal Trainer", "Juggler", "Ringmaster", "Spectator"]
+  },
+  {
+    "id": "train",
+    "fa": "قطار سریع‌السیر",
+    "en": "Express Train",
+    "roles_fa": ["لوکوموتیوران", "رئیس قطار", "بلیت‌چک", "مسافر کوپه", "مهماندار چای", "نگهبان", "مسافر بدون بلیت"],
+    "roles_en": ["Engineer", "Conductor", "Ticket Checker", "Passenger", "Dining Car Server", "Marshal", "Stowaway"]
+  },
+  {
+    "id": "police_station",
+    "fa": "کلانتری",
+    "en": "Police Station",
+    "roles_fa": ["کارآگاه", "افسر نگهبان", "وکیل", "متهم", "عکاس صحنه", "خبرنگار", "رئیس کلانتری"],
+    "roles_en": ["Detective", "Desk Sergeant", "Lawyer", "Suspect", "Forensics", "Journalist", "Police Chief"]
+  },
+  {
+    "id": "film_studio",
+    "fa": "استودیو فیلم‌سازی",
+    "en": "Film Studio",
+    "roles_fa": ["کارگردان", "بازیگر نقش اول", "فیلمبردار", "گریمور", "صدابردار", "بدل‌کار", "تدارکات"],
+    "roles_en": ["Director", "Lead Actor", "Cameraman", "Makeup Artist", "Boom Operator", "Stunt Double", "Producer"]
+  },
+  {
+    "id": "chocolate_factory",
+    "fa": "کارخانه شکلات‌سازی",
+    "en": "Chocolate Factory",
+    "roles_fa": ["مدیر کارخانه", "چشنده شکلات", "اپراتور دستگاه", "بسته‌بند", "بازرس بهداشت", "بازدیدکننده", "طراح طعم"],
+    "roles_en": ["Factory Owner", "Taste Tester", "Machine Operator", "Packager", "Health Inspector", "Visitor", "Recipe Maker"]
+  }
+]
